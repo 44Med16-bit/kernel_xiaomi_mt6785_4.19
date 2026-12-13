@@ -36,7 +36,7 @@ jobs:
              CROSS_COMPILE_COMPAT=arm-linux-gnueabi-
              CROSS_COMPILE_ARM32=arm-linux-gnueabi-)
           clang --version
-          make "${M[@]}" gki_defconfig vendor/begonia.config 2>&1 | tee build.log
+          make "${M[@]}" begonia_defconfig vendor/begonia.config 2>&1 | tee build.log
           make "${M[@]}" -j"$(nproc)" Image.gz-dtb 2>&1 | tee -a build.log
 
       - name: Siapkan zip AnyKernel3
