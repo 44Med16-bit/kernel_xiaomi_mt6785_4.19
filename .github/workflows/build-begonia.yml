@@ -1,0 +1,86 @@
+name: Build kernel begonia
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    env:
+      ARCH: arm64
+      KBUILD_BUILD_USER: github
+      KBUILD_BUILD_HOST: actions
+
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: Install tool build
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang lld llvm flex bison bc cpio zip \
+            libssl-dev libelf-dev python-is-python3 \
+            binutils-aarch64-linux-gnu gcc-arm-linux-gnueabi
+
+      - name: Build
+        run: |
+          set -o pipefail
+          M=(O=out ARCH=arm64 LLVM=1 LLVM_IAS=1
+             CROSS_COMPILE=aarch64-linux-gnu-
+             CROSS_COMPILE_COMPAT=arm-linux-gnueabi-
+             CROSS_COMPILE_ARM32=arm-linux-gnueabi-)
+          clang --version
+          make "${M[@]}" gki_defconfig vendor/begonia.config 2>&1 | tee build.log
+          make "${M[@]}" -j"$(nproc)" Image.gz-dtb 2>&1 | tee -a build.log
+
+      - name: Siapkan zip AnyKernel3
+        run: |
+          git clone --depth 1 https://github.com/osm0sis/AnyKernel3 ak3
+          rm -rf ak3/.git ak3/.github ak3/README.md
+          cp out/arch/arm64/boot/Image.gz-dtb ak3/
+          cat > ak3/anykernel.sh <<'EOF'
+          ### AnyKernel3 begonia
+          properties() { '
+          kernel.string=PoWeR kernel begonia
+          do.devicecheck=1
+          do.modules=0
+          do.systemless=1
+          do.cleanup=1
+          do.cleanuponabort=0
+          device.name1=begonia
+          device.name2=begoniain
+          '; }
+
+          BLOCK=boot;
+          IS_SLOT_DEVICE=0;
+          RAMDISK_COMPRESSION=auto;
+          PATCH_VBMETA_FLAG=auto;
+
+          . tools/ak3-core.sh;
+
+          split_boot;
+          flash_boot;
+          EOF
+          cp out/.config kernel.config
+
+      - name: Upload zip flashable
+        uses: actions/upload-artifact@v4
+        with:
+          name: PoWeR-begonia-${{ github.run_number }}
+          path: ak3/*
+
+      - name: Upload log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: log-${{ github.run_number }}
+          path: |
+            build.log
+            kernel.config
+          if-no-files-found: ignore
