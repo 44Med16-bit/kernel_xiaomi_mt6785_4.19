@@ -75,6 +75,15 @@ jobs:
           name: PoWeR-begonia-${{ github.run_number }}
           path: ak3/*
 
+      - name: Ringkas error
+        if: failure()
+        run: |
+          [ -f build.log ] || exit 0
+          msg=$( (grep -m20 -A3 -E 'error:|error :|ld\.lld:|\*\*\*|not found' build.log; echo ----; tail -n 25 build.log) | head -c 30000)
+          msg=${msg//'%'/'%25'}
+          msg=${msg//$'\n'/'%0A'}
+          echo "::error title=Ringkasan build::$msg"
+
       - name: Upload log
         if: always()
         uses: actions/upload-artifact@v4
