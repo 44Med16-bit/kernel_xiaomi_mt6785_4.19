@@ -24,14 +24,28 @@ jobs:
       - name: Install tool build
         run: |
           sudo apt-get update
-          sudo apt-get install -y clang lld llvm flex bison bc cpio zip \
+          sudo apt-get install -y flex bison bc cpio zip \
             libssl-dev libelf-dev python-is-python3 \
             binutils-aarch64-linux-gnu gcc-arm-linux-gnueabi
+
+      - name: Ambil AOSP Clang
+        run: |
+          V=clang-r563880c
+          for ref in android16-qpr2-release mirror-goog-main-llvm-toolchain-source main-kernel-2025 main; do
+            rm -rf "$HOME/aosp"
+            git clone -q --depth 1 --filter=blob:none --sparse -b "$ref" \
+              https://android.googlesource.com/platform/prebuilts/clang/host/linux-x86 "$HOME/aosp" || continue
+            git -C "$HOME/aosp" sparse-checkout set "$V" || continue
+            [ -x "$HOME/aosp/$V/bin/clang" ] && break
+          done
+          test -x "$HOME/aosp/$V/bin/clang" || { echo "::error::$V tidak ditemukan"; exit 1; }
+          echo "$HOME/aosp/$V/bin" >> "$GITHUB_PATH"
 
       - name: Build
         run: |
           set -o pipefail
           M=(O=out ARCH=arm64 LLVM=1 LLVM_IAS=1
+             HOSTCC=gcc HOSTCXX=g++ HOSTLD=ld
              CROSS_COMPILE=aarch64-linux-gnu-
              CROSS_COMPILE_COMPAT=arm-linux-gnueabi-
              CROSS_COMPILE_ARM32=arm-linux-gnueabi-)
