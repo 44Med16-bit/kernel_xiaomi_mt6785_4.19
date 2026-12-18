@@ -57,9 +57,10 @@ KBUILD_CFLAGS	+= $(call cc-option,-mabi=lp64)
 KBUILD_AFLAGS	+= $(call cc-option,-mabi=lp64)
 
 # MT6785 (Helio G90T): 2x Cortex-A76 + 6x Cortex-A55 (ARMv8.2-A).
-# Clang tidak mendukung sintaks big.LITTLE (a76.a55), jadi pakai A55
-# sebagai baseline ISA + scheduling (core kecil menjalankan sebagian besar kode).
-KBUILD_CFLAGS	+= $(call cc-option,-mcpu=cortex-a55)
+# Clang tidak mendukung sintaks big.LITTLE (a76.a55), jadi tune untuk A55
+# (core kecil menjalankan sebagian besar kode). -mtune hanya mengubah
+# scheduling, tidak menaikkan baseline ISA.
+KBUILD_CFLAGS	+= $(call cc-option,-mtune=cortex-a55)
 
 ifeq ($(CONFIG_SHADOW_CALL_STACK), y)
 KBUILD_CFLAGS	+= -ffixed-x18
